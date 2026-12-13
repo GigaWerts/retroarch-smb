@@ -1,0 +1,60 @@
+diff --git a/frontend/drivers/platform_unix.c b/frontend/drivers/platform_unix.c
+index 5dddf584..fa8fa977 100644
+--- a/frontend/drivers/platform_unix.c
++++ b/frontend/drivers/platform_unix.c
+@@ -1640,6 +1640,12 @@ static bool android_core_real_path_allowed(char *real_path, size_t len)
+    char *slash;
+    size_t _len;
+    size_t i;
++   static const char sideload_dir[] = "/data/local/tmp/";
++
++   /* Personal build: allow cores sideloaded under /data/local/tmp,
++    * alongside the app's own folders. */
++   if (!strncmp(real_path, sideload_dir, sizeof(sideload_dir) - 1))
++      return true;
+ 
+    for (i = 0; i < ARRAY_SIZE(android_core_dirs); i++)
+    {
+diff --git a/pkg/android/phoenix-common/jni/Android.mk b/pkg/android/phoenix-common/jni/Android.mk
+index 3408a53d..4e9277df 100644
+--- a/pkg/android/phoenix-common/jni/Android.mk
++++ b/pkg/android/phoenix-common/jni/Android.mk
+@@ -17,9 +17,9 @@ HAVE_SAF := 1
+ # but sockets; the NFSv3/v4 client and its nfs:// backend likewise.
+ HAVE_CRYPTO   := 1
+ HAVE_KEYCHAIN := 1
+-HAVE_CORE_SIGNATURES := 1
++HAVE_CORE_SIGNATURES := 0
+ # ndk-build HAVE_CORE_LOAD_CHECK=0 to load cores without the check
+-HAVE_CORE_LOAD_CHECK := 1
++HAVE_CORE_LOAD_CHECK := 0
+ # ndk-build HAVE_CORE_SIGNING_TEST_KEY=1 for test builds only
+ HAVE_CORE_SIGNING_TEST_KEY := 0
+ HAVE_RETROSSL := 1
+diff --git a/pkg/android/phoenix/build.gradle b/pkg/android/phoenix/build.gradle
+index 00acba0a..be14bd17 100644
+--- a/pkg/android/phoenix/build.gradle
++++ b/pkg/android/phoenix/build.gradle
+@@ -80,7 +80,7 @@ android {
+     }
+     ra32 {
+       applicationIdSuffix '.ra32'
+-      resValue "string", "app_name", "RetroArch (32-bit)"
++      resValue "string", "app_name", "RetroArch SMB"
+       buildConfigField "boolean", "PLAY_STORE_BUILD", "false"
+ 
+       dimension "variant"
+diff --git a/pkg/android/phoenix/src/release/AndroidManifest.xml b/pkg/android/phoenix/src/release/AndroidManifest.xml
+index 507e1531..4dc8954d 100644
+--- a/pkg/android/phoenix/src/release/AndroidManifest.xml
++++ b/pkg/android/phoenix/src/release/AndroidManifest.xml
+@@ -1,6 +1,8 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+     <application>
+-        <!-- Release builds exclude debug activities -->
++        <!-- Personal build: expose the core sideload activity so cores can be
++             installed into the app's own folder over adb. -->
++        <activity android:name="com.retroarch.browser.debug.CoreSideloadActivity" android:exported="true"/>
+     </application>
+ </manifest>
