@@ -39,6 +39,9 @@ client.
      installed over ADB
 4. `pkg/android/phoenix/build.gradle`
    - `ra32` flavor label: **RetroArch SMB**
+5. `configuration.c`
+   - accepts `smb://` and `nfs://` save/savestate directories during config
+     load (the local directory check runs before the SMB client is ready)
 
 The full patch is in `patches/retroarch-smb.patch`.
 
@@ -129,6 +132,11 @@ time; use a single SMB account with access to all required shares, or change
 the settings when switching shares. Credentials are stored in the app config
 on the device, so use a dedicated SMB account and do not reuse an important
 password.
+
+For save directories, use a literal space in the path, not URL encoding
+(for example `smb://<server>/<SHARE>/Saves/retroarch saves`). After changing
+directory settings, quit through **Quit RetroArch** so the config is written;
+force-stopping the app may discard the change.
 
 ## Measured results (user hardware)
 
